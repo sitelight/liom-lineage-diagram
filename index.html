@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Liom — Lineage Architecture</title>
+  <style>
+    :root {
+      --text-1: #2b2b2b;
+      --text-2: #6b665c;
+      --text-3: #999;
+      --bg: #fbfaf6;
+      --panel: #ffffff;
+      --border-1: #d8d4cc;
+      --border-2: #ebe6da;
+      --accent: #f3efe6;
+      --accent-strong: #bcb4a3;
+      --store: #fbf9f3;
+      --store-edge: #a59a85;
+      --cloud-edge: #c8c2b6;
+      --line: #8a8275;
+      --highlight: #e5dac0;
+      --header-bar: #f5f1e8;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --text-1: #e4dfd2;
+        --text-2: #a89f8a;
+        --text-3: #776f60;
+        --bg: #1e1c17;
+        --panel: #26231d;
+        --border-1: #3a362d;
+        --border-2: #2d2a23;
+        --accent: #302c23;
+        --accent-strong: #524a3a;
+        --store: #2b2721;
+        --store-edge: #6a604a;
+        --cloud-edge: #4d4739;
+        --line: #7a715e;
+        --highlight: #3a3223;
+        --header-bar: #262319;
+      }
+    }
+    :root[data-theme="dark"] {
+      --text-1: #e4dfd2; --text-2: #a89f8a; --text-3: #776f60;
+      --bg: #1e1c17; --panel: #26231d; --border-1: #3a362d; --border-2: #2d2a23;
+      --accent: #302c23; --accent-strong: #524a3a; --store: #2b2721; --store-edge: #6a604a;
+      --cloud-edge: #4d4739; --line: #7a715e; --highlight: #3a3223; --header-bar: #262319;
+    }
+    :root[data-theme="light"] {
+      --text-1: #2b2b2b; --text-2: #6b665c; --text-3: #999;
+      --bg: #fbfaf6; --panel: #ffffff; --border-1: #d8d4cc; --border-2: #ebe6da;
+      --accent: #f3efe6; --accent-strong: #bcb4a3; --store: #fbf9f3; --store-edge: #a59a85;
+      --cloud-edge: #c8c2b6; --line: #8a8275; --highlight: #e5dac0; --header-bar: #f5f1e8;
+    }
+
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--text-1);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 1080px; margin: 32px auto; padding: 0 20px; }
+
+    .browser {
+      border: 1px solid var(--border-1); border-radius: 12px; background: var(--panel);
+      overflow: hidden; box-shadow: 0 1px 0 var(--border-2), 0 8px 24px rgba(0,0,0,0.03);
+    }
+    .browser-bar {
+      display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+      background: var(--header-bar); border-bottom: 1px solid var(--border-1);
+    }
+    .dots { display: flex; gap: 6px; }
+    .dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--border-1); display: inline-block; }
+    .url {
+      flex: 1; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px;
+      color: var(--text-2); background: var(--panel); border: 1px solid var(--border-2);
+      border-radius: 6px; padding: 5px 10px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    }
+    .theme-toggle {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px;
+      background: var(--panel); border: 1px solid var(--border-2); border-radius: 4px;
+      padding: 3px 8px; color: var(--text-2); cursor: pointer;
+    }
+
+    .content { padding: 28px 32px 40px; }
+
+    h1 { font-size: 20px; margin: 0 0 4px; font-weight: 600; letter-spacing: -0.01em; }
+    .subtitle { font-size: 13px; color: var(--text-2); margin: 0 0 4px; }
+    .attribution { font-size: 11px; color: var(--text-3); margin: 0 0 28px; font-style: italic; }
+
+    .toc {
+      background: var(--accent); border: 1px solid var(--border-2); border-radius: 8px;
+      padding: 14px 18px; margin: 0 0 32px; font-size: 12px;
+    }
+    .toc-title { font-weight: 600; margin-bottom: 6px; color: var(--text-1); }
+    .toc ol { margin: 0; padding-left: 20px; color: var(--text-2); }
+    .toc a { color: var(--text-2); text-decoration: none; }
+    .toc a:hover { color: var(--text-1); text-decoration: underline; }
+
+    section { margin: 40px 0 32px; }
+    section h2 {
+      font-size: 15px; font-weight: 600; margin: 0 0 4px;
+      padding-bottom: 8px; border-bottom: 1px solid var(--border-2);
+    }
+    section .lede {
+      font-size: 12px; color: var(--text-2); margin: 6px 0 18px; line-height: 1.5;
+    }
+
+    .diagram-frame {
+      border: 1px solid var(--border-2); border-radius: 8px; padding: 20px; background: var(--panel);
+      overflow-x: auto;
+    }
+    .mermaid { background: transparent; }
+    .mermaid svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+
+    .legend {
+      display: flex; gap: 20px; font-size: 11px; color: var(--text-2);
+      margin-top: 14px; flex-wrap: wrap;
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .sw {
+      width: 14px; height: 10px; border-radius: 2px; display: inline-block;
+      border: 1px solid var(--border-1);
+    }
+    .sw.compute { background: var(--accent); }
+    .sw.store { background: var(--store); }
+    .sw.metadata { background: var(--highlight); }
+    .sw.external { background: transparent; border-style: dashed; border-color: var(--cloud-edge); }
+
+    .note {
+      margin-top: 14px; padding: 10px 14px; background: var(--accent); border-left: 3px solid var(--accent-strong);
+      border-radius: 4px; font-size: 12px; color: var(--text-2); line-height: 1.5;
+    }
+    .note strong { color: var(--text-1); }
+
+    .err { color: #a55; font-size: 12px; margin: 6px 0; white-space: pre-wrap; }
+
+    pre.code {
+      background: var(--accent); border: 1px solid var(--border-2); border-radius: 6px;
+      padding: 12px 14px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px; color: var(--text-1); overflow-x: auto; margin: 10px 0 0;
+      line-height: 1.5;
+    }
+
+    .footer {
+      margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--border-2);
+      font-size: 11px; color: var(--text-3); font-style: italic;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="browser">
+      <div class="bar browser-bar">
+        <span class="dots"><i></i><i></i><i></i></span>
+        <span class="url">file:///.../liom/lineage_architecture.html</span>
+        <button class="theme-toggle" onclick="toggleTheme()">theme</button>
+      </div>
+      <div class="content">
+
+        <h1>Lineage architecture</h1>
+        <p class="subtitle">How every glucose reading traces back to its source spectrum, and how that story survives a notified body inspection.</p>
+        <p class="attribution">Private reference — do not include in the solution repo shared with reviewers.</p>
+
+        <div class="toc">
+          <div class="toc-title">Contents</div>
+          <ol>
+            <li><a href="#end-to-end">End-to-end lineage: spectrum to model to reading</a></li>
+            <li><a href="#mlmd">MLMD: the KFP-native lineage graph</a></li>
+            <li><a href="#catalogue">The BigQuery catalogue: the queryable projection</a></li>
+            <li><a href="#audit">The audit query walk-through</a></li>
+            <li><a href="#storage">Where things physically live</a></li>
+          </ol>
+        </div>
+
+        <!-- ===================== 1. END-TO-END ===================== -->
+        <section id="end-to-end">
+          <h2>1. End-to-end lineage — spectrum to model to reading</h2>
+          <p class="lede">One frame showing the full journey of a Raman capture through validation, storage, dataset assembly, training, and deployment. Solid arrows are data flow; dashed arrows are metadata writes. Every artefact has a sha256 identity and a lineage record.</p>
+
+          <div class="diagram-frame">
+            <div class="err" hidden></div>
+            <pre class="mermaid">
+flowchart LR
+    RIG[Raman rig<br/>capture session]:::external
+    LAND[/"gs://liom-landing<br/>&lt;date&gt;/&lt;session&gt;/"/]:::store
+    INGEST[KFP ingestion<br/>pipeline]:::compute
+    VALID[KFP validate<br/>PIL + Pandera + manifest]:::compute
+    RAW[("gs://liom-raw<br/>raw/&lt;sha[:2]&gt;/&lt;sha&gt;.parquet")]:::store
+    QUAR[(quarantine/&lt;run&gt;/)]:::store
+
+    CAT[(BigQuery catalogue<br/>runs / captures / validations)]:::metadata
+    MLMD[(MLMD<br/>KFP metadata graph)]:::metadata
+
+    DSPREP[KFP dataset_prep<br/>select + pair]:::compute
+    DS[("Dataset artefact<br/>manifest.json + sha256")]:::store
+    TRAIN[KFP train_op<br/>differentiable regression]:::compute
+    MODEL[("Model artefact<br/>weights + config")]:::store
+
+    REG[(Vertex AI Model Registry<br/>ModelVersion + Model Card)]:::metadata
+    DEPLOY[Deployed endpoint<br/>or firmware export]:::compute
+    READING[Glucose reading<br/>subject wearing device]:::external
+
+    RIG --> LAND --> INGEST --> VALID
+    VALID -- pass --> RAW
+    VALID -- fail --> QUAR
+    VALID -.write.-> CAT
+    INGEST -.write.-> MLMD
+    RAW --> DSPREP --> DS
+    DSPREP -.write.-> CAT
+    DSPREP -.write.-> MLMD
+    DS --> TRAIN --> MODEL
+    TRAIN -.write.-> MLMD
+    MODEL --> REG
+    REG --> DEPLOY --> READING
+
+    classDef compute fill:#f3efe6,stroke:#bcb4a3,color:#2b2b2b,stroke-width:1px
+    classDef store fill:#fbf9f3,stroke:#a59a85,color:#2b2b2b
+    classDef metadata fill:#e5dac0,stroke:#a59a85,color:#2b2b2b
+    classDef external fill:#ffffff,stroke:#c8c2b6,color:#5a5346,stroke-dasharray:4 3
+            </pre>
+          </div>
+
+          <div class="legend">
+            <span><i class="sw compute"></i> KFP component (compute)</span>
+            <span><i class="sw store"></i> GCS artefact (immutable, content-addressed)</span>
+            <span><i class="sw metadata"></i> Lineage store (catalogue / MLMD / Registry)</span>
+            <span><i class="sw external"></i> External to platform (device / user)</span>
+          </div>
+
+          <div class="note">
+            <strong>Key invariant:</strong> every arrow crossing a rectangle represents a data flow that must be reconstructable six months later from the metadata alone. If any component fails to write to <em>both</em> MLMD and the catalogue, the lineage is broken and the audit answer becomes archaeology.
+          </div>
+        </section>
+
+        <!-- ===================== 2. MLMD ===================== -->
+        <section id="mlmd">
+          <h2>2. MLMD — the KFP-native lineage graph</h2>
+          <p class="lede">KFP writes a typed graph into the Metadata store for every pipeline run. Executions are components-that-ran; Artefacts are things-produced; Events link them. This is the substrate Vertex AI Pipelines' UI reads to draw the lineage tree, and it is the source of truth for the "which dataset trained which model" query.</p>
+
+          <div class="diagram-frame">
+            <div class="err" hidden></div>
+            <pre class="mermaid">
+erDiagram
+    CONTEXT ||--o{ ASSOCIATION : "groups"
+    ASSOCIATION }o--|| EXECUTION : "belongs to"
+    EXECUTION ||--o{ EVENT : "emits"
+    EVENT }o--|| ARTIFACT : "references"
+    ARTIFACT ||--o{ ATTRIBUTION : "in"
+    ATTRIBUTION }o--|| CONTEXT : "context"
+
+    CONTEXT {
+        int id PK
+        string type "pipeline / pipeline_run / experiment"
+        string name "ingest-2026-06-18-run-a3c"
+        json properties
+    }
+    EXECUTION {
+        int id PK
+        string type "validate-op / train-op / dataset-prep-op"
+        int state "RUNNING / COMPLETE / FAILED"
+        datetime create_time
+        datetime finish_time
+        json custom_properties
+    }
+    EVENT {
+        int id PK
+        int artifact_id FK
+        int execution_id FK
+        string type "INPUT / OUTPUT / DECLARED_INPUT"
+    }
+    ARTIFACT {
+        int id PK
+        string type "Dataset / Model / Metrics / SpectraBatch"
+        string uri "gs://liom-raw/raw/ab/abcd...parquet"
+        json properties "sha256, batch_id, subject_count..."
+        json custom_properties
+    }
+    ASSOCIATION {
+        int execution_id FK
+        int context_id FK
+    }
+    ATTRIBUTION {
+        int artifact_id FK
+        int context_id FK
+    }
+            </pre>
+          </div>
+
+          <div class="note">
+            <strong>The graph is directed and acyclic.</strong> To answer "which artefacts fed this model?" — find the OUTPUT event where <code>artifact_id = model_id</code>, get its execution, find all INPUT events for that execution, walk one hop up. Repeat until you reach artefacts with no producing execution (raw ingested spectra). That path IS the model's training-time lineage.
+          </div>
+        </section>
+
+        <!-- ===================== 3. CATALOGUE ===================== -->
+        <section id="catalogue">
+          <h2>3. The BigQuery catalogue — the queryable projection</h2>
+          <p class="lede">MLMD is optimal for KFP's internal lineage graph but painful to query for ad-hoc analytical questions ("show me all captures from rig #3 with HbA1c &gt; 8"). The BigQuery catalogue is the domain-modelled projection: same lineage, richer semantics, first-class dbt marts on top.</p>
+
+          <div class="diagram-frame">
+            <div class="err" hidden></div>
+            <pre class="mermaid">
+erDiagram
+    runs ||--o{ captures : "produces"
+    runs ||--o{ validation_results : "run_id"
+    runs ||--o{ ingestion_events : "run_id"
+    captures ||--o{ validation_results : "sha256"
+    captures ||--o{ dataset_members : "sha256"
+    datasets ||--o{ dataset_members : "dataset_sha256"
+    datasets ||--o{ models : "trained_from"
+    models ||--o{ evaluations : "model_sha256"
+
+    runs {
+        text run_id PK
+        text kfp_execution_id "FK to MLMD"
+        text git_sha
+        text status
+        datetime started_at
+        datetime finished_at
+    }
+    captures {
+        text sha256 PK
+        text object_key UK
+        text subject_id
+        text source_rig
+        text firmware_version
+        text operator_id
+        int wavenumber_min
+        int wavenumber_max
+        int n_wavenumbers
+        text reference_method
+        float reference_glucose_mgdl
+        datetime captured_at
+        text first_seen_run_id FK
+    }
+    validation_results {
+        int id PK
+        text run_id FK
+        text sha256 FK
+        text rule
+        text status "pass / warn / fail"
+        json detail
+        datetime checked_at
+    }
+    datasets {
+        text dataset_sha256 PK
+        text name "clinical-study-2026-Q2-v3"
+        text created_by_run_id FK
+        int n_captures
+        int n_subjects
+        text split_definition
+        json subgroup_manifest
+        datetime frozen_at
+    }
+    dataset_members {
+        text dataset_sha256 FK
+        text sha256 FK
+        text split "train / val / test"
+    }
+    models {
+        text model_sha256 PK
+        text vertex_model_version
+        text trained_from_dataset FK
+        text kfp_execution_id
+        text training_git_sha
+        float mard
+        json model_card
+        datetime trained_at
+    }
+    evaluations {
+        int id PK
+        text model_sha256 FK
+        text evaluation_slice "overall / by_rig / by_skin_type"
+        float mard
+        int n_captures
+        datetime evaluated_at
+    }
+    ingestion_events {
+        int id PK
+        text run_id FK
+        text sha256
+        text stage
+        text status
+        datetime occurred_at
+    }
+            </pre>
+          </div>
+
+          <div class="note">
+            <strong>The catalogue is written by KFP components, materialised by dbt.</strong> Each component's Python calls a <code>liom_common.catalogue</code> function that writes both to MLMD (for KFP's UI) and to BigQuery via Storage Write API. dbt then builds marts on the BigQuery tables — <code>mart_dataset_lineage</code>, <code>mart_model_provenance</code>, <code>mart_subgroup_performance</code>. The two systems can't drift because they're written from the same commit.
+          </div>
+        </section>
+
+        <!-- ===================== 4. AUDIT ===================== -->
+        <section id="audit">
+          <h2>4. The audit query walk-through</h2>
+          <p class="lede">A notified body inspector asks: "show me every subject whose data trained the model powering firmware release 1.4, and prove none of them withdrew consent after training." This is the one-question test of whether the lineage architecture works. Below: the traversal graph, then the actual SQL.</p>
+
+          <div class="diagram-frame">
+            <div class="err" hidden></div>
+            <pre class="mermaid">
+flowchart LR
+    Q["Q: which subjects<br/>trained model<br/>glucose-v47?"]:::query
+    M[models row<br/>model_sha256 = ...]:::metadata
+    DS[datasets row<br/>dataset_sha256 = ...]:::metadata
+    DM[dataset_members<br/>rows]:::metadata
+    C[captures rows<br/>subject_id, source_rig, captured_at]:::metadata
+    CO[consent_history<br/>joined by subject_id]:::metadata
+    A["A: 47 subjects,<br/>2 withdrew Aug 2026<br/>NOT included<br/>in training set"]:::query
+
+    Q --> M
+    M -- trained_from_dataset --> DS
+    DS -- dataset_sha256 --> DM
+    DM -- sha256 --> C
+    C -- subject_id --> CO
+    CO --> A
+
+    classDef metadata fill:#e5dac0,stroke:#a59a85,color:#2b2b2b
+    classDef query fill:#ffffff,stroke:#8a8275,color:#2b2b2b
+            </pre>
+          </div>
+
+<pre class="code">-- The full audit answer in one query
+-- Given: firmware release r1.4 pins model_sha256 = 'abc123...'
+
+WITH training_captures AS (
+  SELECT c.sha256, c.subject_id, c.captured_at
+  FROM `liom.catalogue.models`         m
+  JOIN `liom.catalogue.datasets`       d ON m.trained_from_dataset = d.dataset_sha256
+  JOIN `liom.catalogue.dataset_members` dm ON dm.dataset_sha256 = d.dataset_sha256
+  JOIN `liom.catalogue.captures`       c ON c.sha256 = dm.sha256
+  WHERE m.model_sha256 = 'abc123...'
+    AND dm.split = 'train'
+)
+SELECT
+  tc.subject_id,
+  COUNT(DISTINCT tc.sha256)                 AS n_captures,
+  MIN(tc.captured_at)                       AS first_capture,
+  MAX(tc.captured_at)                       AS last_capture,
+  ch.consent_status_at_freeze,
+  ch.subsequent_withdrawal_at
+FROM training_captures tc
+JOIN `liom.consent.consent_history` ch ON ch.subject_id = tc.subject_id
+GROUP BY tc.subject_id, ch.consent_status_at_freeze, ch.subsequent_withdrawal_at
+ORDER BY tc.subject_id;</pre>
+
+          <div class="note">
+            <strong>What makes this answer instant:</strong> every join key is a content hash or a stable subject identifier. There is no name lookup, no filesystem walk, no "let me find Sabine's laptop." The three-hop join <em>models → datasets → dataset_members → captures</em> is the compressed form of the entire training-data provenance. Consent joined last because consent is a subject-level attribute, tracked in a separate lineage from the technical training pipeline.
+          </div>
+        </section>
+
+        <!-- ===================== 5. STORAGE ===================== -->
+        <section id="storage">
+          <h2>5. Where things physically live</h2>
+          <p class="lede">The physical layout that supports the logical model above. Every immutable artefact is content-addressed in GCS; every metadata record is dual-written to MLMD and BigQuery; every model version is registered in Vertex AI Model Registry with the dataset URI as metadata. Three-way reconciliation is a dbt test.</p>
+
+          <div class="diagram-frame">
+            <div class="err" hidden></div>
+            <pre class="mermaid">
+flowchart TB
+    subgraph GCS[GCS buckets · europe-west6 · single-region]
+      direction TB
+      L[/"gs://liom-landing/&lt;date&gt;/&lt;session&gt;/"/]
+      R[/"gs://liom-raw/raw/&lt;sha[:2]&gt;/&lt;sha&gt;.parquet"/]
+      Q[/"gs://liom-raw/quarantine/&lt;run_id&gt;/"/]
+      D[/"gs://liom-datasets/&lt;dataset_sha&gt;/{manifest.json,split.parquet}"/]
+      M[/"gs://liom-models/&lt;model_sha&gt;/{weights.pth,card.md,config.json}"/]
+      P[/"gs://liom-pipeline-state/ (KFP artefacts, MLMD blobs)"/]
+    end
+
+    subgraph BQ[BigQuery · liom.catalogue dataset]
+      direction TB
+      T1[(runs)]
+      T2[(captures)]
+      T3[(validation_results)]
+      T4[(datasets)]
+      T5[(dataset_members)]
+      T6[(models)]
+      T7[(evaluations)]
+      T8[(ingestion_events)]
+    end
+
+    subgraph VERTEX[Vertex AI · europe-west6]
+      direction TB
+      MLMD[MLMD store<br/>KFP execution graph]
+      REG[Model Registry<br/>ModelVersions + Cards]
+      PIPE[Pipeline Runs<br/>PipelineJob records]
+    end
+
+    subgraph RECON[dbt reconciliation]
+      direction TB
+      RE1[test: every models row<br/>has a Registry version]
+      RE2[test: every datasets row<br/>referenced by MLMD Execution]
+      RE3[test: every captures row<br/>has a GCS object]
+    end
+
+    L -.on finalize.-> R
+    L -.on validate fail.-> Q
+    R -.sha256 anchor.-> T2
+    R --> D
+    D -.dataset_sha in metadata.-> T4
+    D --> M
+    M -.upload version.-> REG
+    M -.sha256 anchor.-> T6
+
+    PIPE -.writes.-> MLMD
+    MLMD -.dual-write via liom_common.-> T1
+    MLMD -.dual-write.-> T2
+    MLMD -.dual-write.-> T3
+    MLMD -.dual-write.-> T6
+
+    T6 -.checked by.-> RE1
+    T4 -.checked by.-> RE2
+    T2 -.checked by.-> RE3
+
+    classDef store fill:#fbf9f3,stroke:#a59a85,color:#2b2b2b
+    classDef metadata fill:#e5dac0,stroke:#a59a85,color:#2b2b2b
+    classDef vertex fill:#f3efe6,stroke:#bcb4a3,color:#2b2b2b
+    classDef recon fill:#ffffff,stroke:#8a8275,color:#5a5346,stroke-dasharray:3 3
+
+    class L,R,Q,D,M,P store
+    class T1,T2,T3,T4,T5,T6,T7,T8 metadata
+    class MLMD,REG,PIPE vertex
+    class RE1,RE2,RE3 recon
+            </pre>
+          </div>
+
+          <div class="note">
+            <strong>Three writes, one truth.</strong> Every immutable artefact lands in <em>three</em> places: GCS (the bytes), BigQuery (the queryable row), and MLMD or Model Registry (the KFP-native lineage). Dual-writes are risky in general — but here they're keyed on a content hash, so drift becomes detectable rather than silent. dbt tests reconcile the three sides nightly. If a row exists in BigQuery but the GCS object is missing, or a model is in the Registry but its dataset URI doesn't resolve, the test fires. That's the reconciliation loop that makes "the platform is right" a claim we can prove instead of hope for.
+          </div>
+        </section>
+
+        <div class="footer">
+          Reference diagram for the Liom onsite conversation. All identifiers are illustrative. The architecture pattern is the same as the take-home submission, scaled to production: lineage IS the schema, sha256 is the identity, dbt tests reconcile the three stores.
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toggleTheme() {
+      const html = document.documentElement;
+      const current = html.getAttribute('data-theme');
+      const next = current === 'dark' ? 'light' : (current === 'light' ? 'dark' : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'light' : 'dark'));
+      html.setAttribute('data-theme', next);
+      // Re-render mermaid with new theme
+      setTimeout(() => renderMermaid(), 100);
+    }
+
+    async function renderMermaid() {
+      try {
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark' ||
+                       (document.documentElement.getAttribute('data-theme') !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+        const mod = await import('https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs');
+        const mermaid = mod.default;
+
+        // Clear any previously rendered SVGs so re-render works
+        document.querySelectorAll('.mermaid').forEach(el => {
+          if (el.getAttribute('data-original')) {
+            el.innerHTML = el.getAttribute('data-original');
+            el.removeAttribute('data-processed');
+          } else {
+            el.setAttribute('data-original', el.innerHTML);
+          }
+        });
+
+        mermaid.initialize({
+          startOnLoad: false,
+          securityLevel: 'loose',
+          theme: 'base',
+          themeVariables: isDark ? {
+            fontSize: '13px',
+            primaryColor: '#302c23',
+            primaryTextColor: '#e4dfd2',
+            primaryBorderColor: '#524a3a',
+            lineColor: '#7a715e',
+            secondaryColor: '#2b2721',
+            tertiaryColor: '#26231d',
+            clusterBkg: '#26231d',
+            clusterBorder: '#3a362d',
+            edgeLabelBackground: '#26231d',
+            mainBkg: '#302c23'
+          } : {
+            fontSize: '13px',
+            primaryColor: '#f3efe6',
+            primaryTextColor: '#2b2b2b',
+            primaryBorderColor: '#bcb4a3',
+            lineColor: '#8a8275',
+            secondaryColor: '#fbf9f3',
+            tertiaryColor: '#ffffff',
+            clusterBkg: '#faf7ef',
+            clusterBorder: '#d8d4cc',
+            edgeLabelBackground: '#ffffff',
+            mainBkg: '#f3efe6'
+          },
+          flowchart: { curve: 'basis', padding: 12, nodeSpacing: 24, rankSpacing: 40 },
+          er: { entityPadding: 12, useMaxWidth: true }
+        });
+        await mermaid.run({ querySelector: '.mermaid' });
+      } catch (e) {
+        document.querySelectorAll('.err').forEach(el => {
+          el.hidden = false;
+          el.textContent = 'Mermaid render error: ' + (e?.message || e);
+        });
+      }
+    }
+
+    renderMermaid();
+  </script>
+</body>
+</html>
