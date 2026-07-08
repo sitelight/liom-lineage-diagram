@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Liom — KFP Architecture Reference</title>
+  <style>
+    :root {
+      --text-1: #2b2b2b; --text-2: #6b665c; --text-3: #999;
+      --bg: #fbfaf6; --panel: #ffffff; --border-1: #d8d4cc; --border-2: #ebe6da;
+      --accent: #f3efe6; --accent-strong: #bcb4a3; --store: #fbf9f3;
+      --line: #8a8275; --highlight: #e5dac0; --header-bar: #f5f1e8;
+      --code-bg: #f7f3ea; --code-text: #3a352b; --link: #6b4d1f;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --text-1: #e4dfd2; --text-2: #a89f8a; --text-3: #776f60;
+        --bg: #1e1c17; --panel: #26231d; --border-1: #3a362d; --border-2: #2d2a23;
+        --accent: #302c23; --accent-strong: #524a3a; --store: #2b2721;
+        --line: #7a715e; --highlight: #3a3223; --header-bar: #262319;
+        --code-bg: #221f19; --code-text: #d0c8b4; --link: #d4b280;
+      }
+    }
+    :root[data-theme="dark"] {
+      --text-1: #e4dfd2; --text-2: #a89f8a; --text-3: #776f60;
+      --bg: #1e1c17; --panel: #26231d; --border-1: #3a362d; --border-2: #2d2a23;
+      --accent: #302c23; --accent-strong: #524a3a; --store: #2b2721;
+      --line: #7a715e; --highlight: #3a3223; --header-bar: #262319;
+      --code-bg: #221f19; --code-text: #d0c8b4; --link: #d4b280;
+    }
+    :root[data-theme="light"] {
+      --text-1: #2b2b2b; --text-2: #6b665c; --text-3: #999;
+      --bg: #fbfaf6; --panel: #ffffff; --border-1: #d8d4cc; --border-2: #ebe6da;
+      --accent: #f3efe6; --accent-strong: #bcb4a3; --store: #fbf9f3;
+      --line: #8a8275; --highlight: #e5dac0; --header-bar: #f5f1e8;
+      --code-bg: #f7f3ea; --code-text: #3a352b; --link: #6b4d1f;
+    }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text-1);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased; line-height: 1.6; }
+    .wrap { max-width: 900px; margin: 32px auto; padding: 0 20px; }
+    .browser { border: 1px solid var(--border-1); border-radius: 12px; background: var(--panel);
+      overflow: hidden; box-shadow: 0 1px 0 var(--border-2), 0 8px 24px rgba(0,0,0,0.03); }
+    .browser-bar { display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+      background: var(--header-bar); border-bottom: 1px solid var(--border-1); }
+    .dots { display: flex; gap: 6px; }
+    .dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--border-1); display: inline-block; }
+    .url { flex: 1; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px;
+      color: var(--text-2); background: var(--panel); border: 1px solid var(--border-2);
+      border-radius: 6px; padding: 5px 10px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .toolbar { display: flex; gap: 6px; }
+    .btn { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px;
+      background: var(--panel); border: 1px solid var(--border-2); border-radius: 4px;
+      padding: 3px 8px; color: var(--text-2); cursor: pointer; text-decoration: none; }
+    .btn:hover { color: var(--text-1); }
+    .content { padding: 28px 40px 48px; }
+
+    #doc h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.015em;
+      margin: 0 0 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border-2); }
+    #doc h2 { font-size: 16px; font-weight: 600; margin: 36px 0 10px;
+      padding-bottom: 6px; border-bottom: 1px solid var(--border-2); }
+    #doc h3 { font-size: 13.5px; font-weight: 600; margin: 24px 0 6px; color: var(--text-1); }
+    #doc h4 { font-size: 12.5px; font-weight: 600; margin: 18px 0 4px; color: var(--text-1); }
+    #doc p { font-size: 13.5px; margin: 8px 0 12px; color: var(--text-1); }
+    #doc ul, #doc ol { font-size: 13.5px; padding-left: 22px; margin: 8px 0; }
+    #doc li { margin: 3px 0; }
+    #doc a { color: var(--link); text-decoration: none; border-bottom: 1px solid transparent; }
+    #doc a:hover { border-bottom-color: var(--link); }
+    #doc strong { color: var(--text-1); font-weight: 600; }
+    #doc em { color: var(--text-1); }
+    #doc code { background: var(--code-bg); color: var(--code-text);
+      padding: 1px 5px; border-radius: 3px; font-size: 11.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    #doc pre { background: var(--code-bg); color: var(--code-text);
+      padding: 12px 16px; border-radius: 6px; overflow-x: auto;
+      border: 1px solid var(--border-2); font-size: 11.5px; line-height: 1.5; margin: 12px 0; }
+    #doc pre code { background: transparent; padding: 0; font-size: inherit; }
+    #doc blockquote { border-left: 3px solid var(--accent-strong); background: var(--accent);
+      padding: 8px 14px; margin: 12px 0; color: var(--text-2); font-size: 13px; border-radius: 4px; }
+    #doc table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 12.5px; }
+    #doc th, #doc td { border: 1px solid var(--border-2); padding: 6px 10px; text-align: left; }
+    #doc th { background: var(--accent); font-weight: 600; }
+    #doc hr { border: none; border-top: 1px solid var(--border-2); margin: 32px 0; }
+
+    .loading { color: var(--text-3); font-style: italic; text-align: center; padding: 60px 0; }
+    .err { color: #a55; padding: 20px; background: var(--accent); border-radius: 6px; }
+
+    .footer { margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--border-2);
+      font-size: 11px; color: var(--text-3); font-style: italic; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="browser">
+      <div class="browser-bar">
+        <span class="dots"><i></i><i></i><i></i></span>
+        <span class="url">liom/kfp-architecture-reference</span>
+        <span class="toolbar">
+          <a class="btn" href="./">◀ diagrams</a>
+          <button class="btn" onclick="toggleTheme()">theme</button>
+        </span>
+      </div>
+      <div class="content">
+        <div id="doc"><div class="loading">rendering…</div></div>
+        <div class="footer">
+          Private reference for the Liom onsite. Not for external distribution.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script id="src" type="text/markdown"># KFP + Vertex AI at Liom — Architecture Reference, Challenge Map, Reading List
+
+*Prep document for the Liom onsite. Written for a Principal-level engineer who wants depth, not a tutorial. Every architectural claim below is defensible against the canonical references in Part 8.*
+
+---
+
+## Part 1 — The mental model in 60 seconds
+
+KFP v2 is not a workflow engine. It is a **schema-first lineage system** whose primary abstraction is a typed \`Artifact\`, whose secondary abstraction is a \`Component\` (a container that consumes and produces artifacts), and whose orchestration layer is deliberately swappable. The DSL you write in Python compiles down to a single protobuf-defined YAML — the **KFP v2 Intermediate Representation (IR)** — and that IR is the portability contract. The same IR runs on your laptop (\`kfp.local\`), on Vertex AI Pipelines, on Kubeflow-on-GKE, and (increasingly) on Argo. Everything else is a wrapper.
+
+**Vertex AI Pipelines is a managed serverless implementation of that IR** — Google runs the driver, launcher, ML Metadata store, artifact bucket plumbing, caching layer, and scheduler. You give up per-component service accounts, cluster-wide GPU pooling, and any escape hatch outside the container-plus-args contract. You get zero cluster ops and a mandatory audit trail (Vertex ML Metadata writes every parameter, artifact URI, container digest, and cache key on every run — non-optional). For a med-tech company at Liom's shape (small team, existing GKE + WIF, \`europe-west6\`, MDR posture, GPU workloads that are sporadic rather than steady-state) this trade is unambiguously correct.
+
+**The scientist-facing problem is not KFP.** It is that scientists live in notebooks and iterate on plots at 200ms latency. The moment you demand they write \`@dsl.component\` and Dockerfiles before running an experiment, they route around you. The pattern that works is **library-first, pipeline-second**: publish \`liom_common\` as a pip-installable library of primitives (\`baseline_correct\`, \`pair_references\`, \`evaluate_stratified\`), have scientists import it in Workbench today, and let KFP components become thin \`@dsl.component\`-decorated wrappers around the *same functions* they already trust. The pipeline body is what they already wrote. That is the paved road.
+
+**The Liom-specific work** is not about Vertex vs Kubeflow. It is about (a) enforcing a firmware-versioned ingestion contract at the edge so schema drift cannot poison the lake, (b) making every dataset content-addressed and every model card auto-generated so an MDR auditor can be answered in five minutes, (c) treating the January 2025 paper as the canary release-bundle whose monthly re-run is a company-level KPI, and (d) building a three-tier compute policy (Vertex managed / GKE spot / Hetzner burst) that lets clinical data stay on GCP while exploratory sweeps get 10x cheaper GPU on Hetzner.
+
+Read the rest of this document to understand why each of those sentences is true.
+
+---
+
+## Part 2 — KFP v2 architecture: what it actually is
+
+### 2.1 The stack, top to bottom
+
+KFP v2 is five decoupled layers held together by one protobuf schema.
+
+**Layer 1 — Authoring (Python SDK).** \`@dsl.component\` and \`@dsl.pipeline\` in the \`kfp\` package. Introspects your function signature to derive a component contract (parameter types, \`Input[T]\` / \`Output[T]\` artifacts, \`NamedTuple\` returns) and registers the body as the executor. Authoring-only. Never talks to a cluster.
+
+**Layer 2 — The Intermediate Representation (IR).** \`kfp.compiler.Compiler().compile(pipeline_fn, package_path=…)\` walks the DSL graph and emits a \`PipelineSpec\` protobuf, serialised as YAML. Schema lives at \`api/v2alpha1/pipeline_spec.proto\` in \`github.com/kubeflow/pipelines\`. **This is the boundary between authoring and execution.** Everything downstream — Vertex, OSS KFP, \`kfp.local\` — consumes this. It is why the same pipeline runs on your laptop and on Vertex without modification. Your abstraction budget as a platform team is the shape of this IR, not the DSL.
+
+**Layer 3 — The \`pipeline_spec\` YAML itself.** Three top-level blocks that matter:
+
+- \`components\` — a map of component name → \`ComponentSpec\` (input/output schema, no code).
+- \`deploymentSpec.executors\` — a map of executor label → \`PipelineDeploymentConfig.ExecutorSpec\` (the actual container: image, command, args template with \`{{$}}\` placeholders). Components reference executors by label; this split is what makes one component reusable across execution backends.
+- \`root\` — the top-level \`DAG\` with \`tasks\`. Each task has a \`componentRef\`, \`inputs\` (literals, \`taskOutputParameter\`, \`taskOutputArtifact\`, pipeline params), \`dependentTasks\`, \`retryPolicy\`, \`cachingOptions\`, \`iteratorPolicy\` (for \`dsl.ParallelFor\`), \`triggerPolicy\` (conditions / exit handlers).
+
+Read one compiled pipeline end-to-end before you deploy anything. It is ~200 lines of YAML and you learn more from it than any doc page.
+
+**Layer 4 — Cluster-side: driver + executor.** For each task the runtime instantiates two container invocations:
+
+- **Driver** — resolves runtime inputs, computes the cache fingerprint, publishes an MLMD \`Execution\` in \`NEW\` / \`RUNNING\`, decides \`cached\` vs \`run\`. If cached, links the reused Artifact records and short-circuits; no pod runs.
+- **Executor** — runs your code, wrapped by the \`kfp-launcher\` binary. Downloads input artifacts to local paths, injects them into \`Input[T].path\` placeholders, runs your command, uploads outputs from \`Output[T].path\` to GCS/S3, publishes final Artifact records + \`Execution.state=COMPLETE\` to MLMD.
+
+On OSS KFP these are Argo Workflow steps in the same \`Workflow\` CR. On Vertex the split exists but is fully managed — you never see pods.
+
+**Layer 5 — Metadata (MLMD).** Every driver/executor writes to an ML Metadata store. OSS: MySQL-backed \`ml-metadata\` gRPC service (bundled with Kubeflow). Vertex: managed \`aiplatform.googleapis.com\` Metadata Store. Same schema (Executions, Artifacts, Contexts, Events); different backend. This is where lineage lives.
+
+### 2.2 Component types
+
+Four surfaces, not interchangeable.
+
+**Lightweight Python component — \`@dsl.component\`.** Fast to author, poison in production. Serialises the function source into the executor's \`command\`; pip-installs \`packages_to_install\` at runtime. Every run pays install cost, PyPI is a runtime dependency, reproducibility is a lie (\`pandas==2.1.0\` still resolves a fresh transitive tree). **Use for prototypes; ban in production pipelines.**
+
+**Containerised component — \`@dsl.container_component\`.** You own the image. Command/args reference \`Input[T].uri\` / \`Output[T].path\` placeholders that the launcher resolves. **This is the canonical form for production KFP** — image tag pinning gives you real reproducibility, cache invalidation is honest (change tag → new cache key), CI builds are auditable.
+
+**Importer — \`dsl.importer\`.** Registers an existing URI as a KFP Artifact — no execution, but a real MLMD \`Artifact\` record. How you *enter* a KFP DAG from an external system (a firmware upload landing in GCS, a Workbench notebook that pre-computed something). If KFP is your source of truth for lineage, every ingress point needs an importer.
+
+**Custom / v1-style YAML components — \`load_component_from_url\`.** How \`google-cloud-pipeline-components\` (GCPC) ships. Read a couple of these before writing your own — the patterns for parameter typing and MLMD metadata are the ones to copy.
+
+**Rule of thumb.** Prototype in \`@dsl.component\`. Anything past a week becomes a \`@dsl.container_component\` with a pinned image built in CI. Reach for GCPC before writing your own for anything Google-native.
+
+### 2.3 Artifact model — the primary abstraction
+
+Artifacts are what make KFP a lineage system rather than a workflow engine. Understand this or you fight the framework.
+
+**Typed generics.** \`Input[T]\` and \`Output[T]\` where \`T ∈ {Artifact, Dataset, Model, Metrics, ClassificationMetrics, SlicedClassificationMetrics, HTML, Markdown}\`. The type participates in MLMD as \`ArtifactType.name\` and is queryable. Custom types via subclassing:
+
+\`\`\`python
+class Spectrum(Artifact):
+    schema_title = "liom.Spectrum"
+\`\`\`
+
+For Liom, define \`Spectrum\`, \`CalibrationSet\`, \`SubjectCohort\`, \`PairedDataset\` as first-class types. Do not just use \`Dataset\` for everything — the schema title is what Vertex's UI and lineage queries group by.
+
+**Artifact object shape.** Three attributes at author time:
+
+- \`.uri\` — the storage URI (e.g. \`gs://liom-pipelines/root/...\`)
+- \`.path\` — a local filesystem path the launcher mounts, backed by the URI
+- \`.metadata\` — a \`dict\` persisted to MLMD as \`custom_properties\`
+
+Setting \`output.metadata["subject_count"] = 132\` inside a component is how lineage becomes semantic. Later you query MLMD: *"which models were trained on datasets with \`subject_count > 100\` from Fitzpatrick V-VI subjects?"* — trivial if you populated metadata, impossible if you did not.
+
+**URI structure on Vertex:**
+\`\`\`
+{pipeline_root}/{pipeline_run_id}/{task_display_name}_{execution_id}/{output_name}
+\`\`\`
+Every artifact URI is derivable from run ID + task graph. Reproducibility and lineage queryability without a second index.
+
+**Small vs large I/O.** Parameters (\`str\`, \`int\`, \`float\`, \`bool\`, \`list\`, \`dict\`) round-trip through the IR as literal values — cap ~1MB, painful over ~10KB. Everything else must be an Artifact. The number-one KFP anti-pattern is passing a large object as a parameter.
+
+### 2.4 Caching — the second-most-important thing to get right
+
+**Cache key derivation** (Vertex + OSS both):
+1. The \`ComponentSpec\` (transitively includes the container image reference).
+2. Every input parameter's serialised value.
+3. Every input artifact's URI *and* metadata.
+
+A hit means: an \`Execution\` with this fingerprint already succeeded and its output Artifacts are still valid. On hit the driver marks the task \`CACHED\`, links the *same* MLMD Artifacts, skips the executor.
+
+**Scope.** On Vertex the cache is project-wide and cross-pipeline — any two tasks with the same fingerprint hit each other. Scoped by pipeline \`name\` in the project + region: **rename the pipeline, lose the cache.** On OSS the cache lives in MLMD MySQL and is namespace-scoped. For multi-tenant platforms partition by \`pipeline_root\` per team.
+
+**What invalidates cache.**
+- Bumping the container image tag (always).
+- Changing \`packages_to_install\`.
+- Changing a parameter default in the DSL (yes, defaults are part of the spec).
+- Changing an input artifact's URI *or* metadata.
+- Editing a \`@dsl.component\` function body (compiler bakes source into \`command\`).
+
+**What silently does not invalidate cache.** External world state. Vertex cannot tell that a BigQuery table's underlying rows changed if you read it by name rather than as a typed input artifact. The cache happily replays the stale output. **Fix:** model the BQ table as an input artifact with a versioned snapshot (\`FOR SYSTEM_TIME AS OF …\`) or set \`enable_caching=False\` on that step.
+
+Losing caching on a 20-step DAG is expensive. Do not disable pipeline-wide. Disable per-task and know why.
+
+### 2.5 MLMD — lineage as a queryable graph
+
+Three entity types plus events:
+
+- \`Artifact\` — typed (Dataset, Model, custom). Has \`uri\`, \`state\` (LIVE / DELETED), \`properties\`, \`custom_properties\`.
+- \`Execution\` — a run of a component. \`type\`, \`state\` (NEW / RUNNING / COMPLETE / FAILED / CACHED), \`properties\`.
+- \`Context\` — a grouping. Two levels: \`pipeline\` (all runs of a definition) and \`pipeline_run\` (one execution).
+- \`Event\` — links an \`Execution\` to an \`Artifact\` with role \`INPUT\` or \`OUTPUT\`.
+- \`Association\` / \`Attribution\` — link \`Contexts\` to \`Executions\` / \`Artifacts\`.
+
+**Lineage traversal is derived, not stored.** To answer "what produced model M?": find \`Execution\` linked to M via \`OUTPUT\`; its \`INPUT\` events give upstream Artifacts; recurse. **This is why every artifact must be a real MLMD \`Artifact\`, not a filesystem path you snuck in.**
+
+**Custom properties are the whole game.** Anything you put in \`Artifact.metadata\` becomes a queryable \`custom_property\`. This is how you build the "find every model trained on data from Fitzpatrick V-VI subjects with age > 60 in the last 30 days" query without a separate data catalogue.
+
+---
+
+## Part 3 — Vertex AI Pipelines specifically
+
+### 3.1 The managed executor
+
+There is no user-visible cluster. Launcher and step-executor binaries live in Google's tenant infrastructure. Every step runs in an ephemeral container provisioned per task. Consequences:
+
+- No SSH into a step. You get Cloud Logging streams.
+- No cluster-scoped Kubeflow (Katib, KServe, KF Notebooks controller). Use Vertex counterparts (Vizier for HPO, Endpoints for serving, Workbench for notebooks).
+- **The container image is the boundary of control.** Anything not expressible in container + args, you cannot do.
+
+### 3.2 The submission path
+
+\`\`\`python
+compiler.Compiler().compile(pipeline_fn, "pipeline.yaml")
+
+job = aiplatform.PipelineJob(
+    display_name="glucose-calibration-run",
+    template_path="pipeline.yaml",              # local, gs://, or https://…-kfp.pkg.dev/…
+    pipeline_root="gs://liom-pipelines/root",   # regional GCS bucket
+    parameter_values={"subjects": [...]},
+    enable_caching=True,
+    encryption_spec_key_name="projects/…/cryptoKeys/…",  # CMEK
+    service_account="pipelines-runner@liom-prod.iam.gserviceaccount.com",
+    labels={"analyte": "glucose", "release": "paper-2025-01"},
+)
+job.submit()
+\`\`\`
+
+The \`PipelineJob\` is region-scoped: it, its MLMD store, its \`pipeline_root\` bucket, and its Metadata Store all live in the same region. **Vertex Pipelines is a supported service in \`europe-west6\` (Zurich)** — full Model Registry, Experiments, TensorBoard, Feature Store, Prediction, Workbench. Note that some Gemini / generative endpoints remain US or global-only; check the generative-AI locations page separately if that ever becomes relevant.
+
+### 3.3 Managed pipeline caching, the gotchas
+
+Same fingerprint rules as OSS (§2.4), plus:
+
+- Cache is scoped to the pipeline's \`@dsl.pipeline(name=…)\` inside project + region. Bumping \`display_name\` per environment does not lose the cache; changing the internal \`name\` does.
+- Cross-project reuse: no. Cross-region reuse: no.
+- BigQuery table changes: invisible to the cache. Snapshot the table or \`enable_caching=False\`.
+
+### 3.4 PipelineJob schedules
+
+\`PipelineJobSchedule\` is a first-class resource. \`PipelineJob.create_schedule(cron="TZ=Europe/Zurich 0 2 * * *", max_concurrent_run_count=1, allow_queueing=True)\` — Vertex creates a trigger backed by Cloud Scheduler. Pause / resume / backfill built in. Replaces the OSS "KFP recurring run" pattern and, for most workloads, the "Airflow triggers KFP" pattern.
+
+### 3.5 Templates in Artifact Registry
+
+Artifact Registry has a dedicated **KFP repository format** at \`{region}-kfp.pkg.dev/{project}/{repo}\`. Publish a compiled \`pipeline.yaml\` as an OCI-shaped artifact with name + version + tag aliases (\`prod\`, \`staging\`). \`PipelineJob(template_path="https://europe-west6-kfp.pkg.dev/liom-mlops/pipelines/glucose-training/1.4.2")\` pulls it. Combined with \`Schedule\` and tag aliases you get a GitOps promotion story without another registry.
+
+### 3.6 IAM model — the real limitation
+
+**One service account per \`PipelineJob\`.** Every step in that job runs with that SA's credentials, full stop. There is no per-component SA on Vertex today. This is a genuine gap vs GKE Kubeflow (which binds different KSA→GSA mappings per step via Workload Identity). The workaround for a step that needs *more* privilege than the rest: have that step call \`iam.serviceAccounts.getAccessToken\` to assume a scoped SA. For a step that needs *less* privilege, you cannot.
+
+For submission: **Workload Identity Federation** authenticates GitHub Actions / GitLab CI without long-lived JSON keys. WIF authenticates the submitter; it does not change the runtime SA.
+
+### 3.7 Networking + VPC-SC
+
+Default: components pull images over Google's internal network, egress to public internet via a managed NAT.
+
+Inside a **VPC Service Controls perimeter**:
+- Default egress to public internet is **blocked**.
+- To let a step \`pip install\` or hit an external API, either (a) mirror everything into Artifact Registry (Python remote-repo feature) or (b) attach a **Private Service Connect (PSC) interface** to the \`PipelineJob\` and route egress through an in-VPC proxy / Cloud NAT.
+- The \`google-cloud-storage\` client from a step must resolve \`storage.googleapis.com\` via the \`restricted.googleapis.com\` VIP. DNS override on the PSC subnet.
+
+For Liom the standard bundle is: single perimeter around the ML project, ingress rule for the CI service account (via WIF), PSC interface for reaching any in-VPC systems, mirrored PyPI in Artifact Registry.
+
+### 3.8 Cost shape
+
+- **$0.03 per PipelineJob execution**, flat orchestration fee. Negligible even at 10k runs/month ($300).
+- **Per-second Vertex custom-training machine rates** for each task's underlying VM. This dominates the bill: \`n1-standard-4\` is cents/hour, \`a2-highgpu-1g\` (A100 40GB) is single-digit dollars/hour, \`a3-highgpu-8g\` (H100) is dozens per hour.
+- **Cache hits cost effectively $0** — a metadata lookup. This is why "one pure function per component" pays off: post-bugfix reruns skip everything upstream of the fix.
+- **Spot VMs supported** on Vertex custom jobs — 60–91% discount, 30s eviction notice. Use for long training with checkpoints; avoid on the last step that publishes to the registry.
+
+For Liom's shape (sporadic training, small team, no dedicated MLOps FTE) Vertex is unambiguously cheaper *total* when you include the FTE cost of running Kubeflow. Cross-over: dedicated GPU pools shared across many teams (GKE wins), or steady-state 1k–10k runs/day (cross-over territory).
+
+### 3.9 Compliance and audit — the Swiss health-tech angle
+
+- **Data residency:** \`europe-west6\` is a full Vertex region for training, prediction, Model Registry, Experiments, TensorBoard, Feature Store, Workbench, MLMD store. Pin every resource to it at creation.
+- **Cloud Audit Logs:** every Vertex API call writes an Admin Activity log entry, free and unfilterable. Enable Data Access logs for the perimeter (opt-in). Ship both to a locked BigQuery sink for 7-year MDR retention.
+- **Access Transparency + Access Approval:** Google support engineer access is logged and, with Access Approval, must be pre-approved. The single-largest control auditors ask about for "who at the cloud provider can see subject data."
+- **CMEK:** all persistent Vertex artifacts (PipelineJob metadata, Model Registry model binaries, TensorBoard events, MetadataStore entries, FeatureOnlineStore) support Cloud KMS keys in \`europe-west6\`. Set \`encryption_spec_key_name=\` at creation. Bucket-level CMEK must be set at bucket creation; you cannot retroactively CMEK a bucket.
+- **MDR Class IIa/IIb posture:** the KFP + Vertex MLMD stack gives you exactly what MDR Annex II §6.1 wants — every model version links to the exact PipelineJob that produced it, container digests, input dataset artifact URIs, and the reviewer who moved the alias to \`production\`.
+
+### 3.10 What else is in the Vertex MLOps stack
+
+- **Vertex AI Model Registry** — versioned \`Model\` resources with aliases (\`default\`, \`staging\`, \`production\`). Move alias, not code, to promote. Auto-generated model cards live here. **Highly worth turning on at Liom day one.**
+- **Vertex AI Feature Store (2023 rewrite)** — BigQuery-native offline, Bigtable-backed FeatureOnlineStore for ~2–10ms p99 online reads. **Probably skip for Liom year one.** The wearable does its inference at the edge; you don't need low-latency server-side reads. Revisit when a multi-analyte model shares a common spectrum feature set.
+- **Vertex AI Experiments** — MLflow-shaped tracker on top of Vertex MLMD (uses MLflow autolog under the hood). Pipeline runs auto-attach. Turn on.
+- **Vertex AI TensorBoard** — managed hosted TB per region. Only if the team runs deep training with per-epoch curves; skip if training is classical / scikit.
+- **Vertex AI Prediction** — Endpoints (online, traffic-split) and BatchPredictionJob. Batch is the likely first surface for Liom (score a cohort overnight into BigQuery).
+- **Cloud Composer** — the complement, not the substitute. Composer for cross-system data orchestration (Salesforce sync, on-prem pull, PagerDuty); Vertex Pipelines for the ML DAG proper. Composer triggers a Vertex PipelineJob via an operator and waits.
+
+---
+
+## Part 4 — Vertex vs GKE Kubeflow vs Argo vs Cloud Composer
+
+| Dimension | Vertex AI Pipelines | GKE Kubeflow Pipelines | Argo Workflows | Cloud Composer (Airflow) |
+|---|---|---|---|---|
+| **Where it runs** | Google-managed tenant, region-scoped. No cluster. | Your GKE cluster, any region, any node shape. | Any K8s cluster, no ML opinions. | Managed Airflow on GKE-Autopilot. Regional. |
+| **Definition language** | KFP v2 (\`@dsl.pipeline\`) → IR YAML. TFX supported. | Same KFP v2 IR YAML. Byte-portable from Vertex. | Native Argo YAML; KFP v2 compiles to it but with gaps. | Python DAGs; operator ecosystem. |
+| **ML lineage / metadata** | Vertex ML Metadata — mandatory, per-artifact, cross-pipeline; console lineage graph. | OSS MLMD you self-host (MySQL + ml-metadata svc). Same schema, no managed UI. | None built-in. Bring MLflow / MLMD / DataHub. | None. XComs + OpenLineage plugin; not a substitute. |
+| **Caching** | Built-in, keyed on component + inputs; scoped to pipeline name; blind to external data. | Same semantics against your MLMD. | Memoization by key, opt-in per step. Simpler. | None. XComs are not a cache. |
+| **Scheduling** | \`PipelineJobSchedule\` (cron, backfills, pause/resume). | KFP recurring runs (basic); usually from Airflow. | \`CronWorkflow\` CRD. Solid. | Airflow scheduler — industry standard for time + sensor. |
+| **IAM** | One SA per PipelineJob (whole DAG). WIF for CI. **No per-component SA.** | Per-component SA via KSA → GSA (Workload Identity). Most granular. | Per-Pod K8s SA + WI. | Composer env SA + per-connection creds. Not per-task IAM. |
+| **Networking / VPC-SC** | VPC-SC supported; egress proxy for internet; PSC interface for consumer VPC. | Full VPC control on your cluster. | Full VPC control. | Private Composer env supported. |
+| **GPU scheduling** | Per-step machine spec; each step provisions. No cross-job pool. | Cluster-level GPU node pools shared across pipelines. Spot easy. | Cluster-level, same as Kubeflow. | Not built for GPU; triggers jobs elsewhere. |
+| **Cost shape** | $0.03/job + per-second CustomJob rates. Caching → ~$0 reruns. | GKE steady-state + CUD + Spot. Cheaper *at scale* if cluster amortised. | GKE steady-state; lower control-plane overhead than KF. | Composer env fixed monthly + underlying GKE. Higher floor. |
+| **Ops burden** | Near zero. Google runs everything. | High. Cluster upgrades, KFP CRDs, MLMD backend, Argo executor, cert rotation. | Medium. Argo controller + templates. | Medium-low. Worker autoscaling, DAG parse time, dep conflicts. |
+| **Liom fit** | **Yes now** — team size, regulated posture, existing GCP + GKE + WIF, Workbench footprint. | Later — when multi-cloud (Hetzner arb), warm GPU pools, per-component SA needed. | For non-ML data DAGs on the same cluster. Not the ML orchestrator. | As a complement — trigger Vertex on business schedules + non-GCP integrations. |
+
+**Executive summary of the trade-offs:** Vertex is right for Liom today because you cannot staff a Kubeflow cluster cheaper than the $0.03 × N you would pay Google, and Vertex compute is not massively marked up (it is Custom Job pricing). The day this flips: hiring a second MLOps engineer, renting Hetzner H100s, or hitting a hard multi-cloud requirement. Design so the flip is a config change, not a rewrite (see Part 5.3 on portability discipline).
+
+---
+
+## Part 5 — Scientist-adoption patterns
+
+### 5.1 The notebook-to-pipeline problem
+
+Three failure modes every ML platform team learns the hard way:
+
+1. **The notebook is not the artefact — the reasoning is.** Cells are run out of order. Variables carry state. Plots are inline. "Wrapping it in KFP" freezes a snapshot of a bench that was never meant to be frozen.
+2. **You break the plot loop.** \`plt.plot(x, y)\` renders in 200ms in a notebook; in a pipeline the same plot serialises to an artifact, uploads to GCS, appears in the Vertex UI three minutes later behind two clicks. Iteration was the whole job.
+3. **You make them dependent on you.** Every "productionised" notebook requires a platform engineer to translate. Scientists route around you. Bernd asks "is this reproducible?" — the answer is no.
+
+**The rewrite trap:** even if you rewrite a notebook cleanly as a KFP pipeline that produces the same numbers, the scientist does not recognise their own code. Variable names differ, intermediate arrays for check-by-eye are gone (encapsulated). When they need to modify it they can't just "change the cell" — PR, CI, review. They stop using it.
+
+**Rule:** the scientist must be able to modify the pipeline in less time than it took to write the notebook. If you cannot hit that bar, they won't use it.
+
+### 5.2 The extract-primitives alternative — \`liom_common\`
+
+Instead of "wrap the notebook in KFP", do this:
+
+1. Read the notebook with the scientist. Identify the 5–15 *primitives* — spectral baseline correction, glucose signature extraction, GCS reader, hash dedup, calibration-curve fitting.
+2. Extract those into \`liom_common\` — a pip-installable Python library.
+3. The scientist's notebook becomes \`from liom_common import baseline_correct, load_spectrum, …\` instead of 400 inline lines. It shortens by ~60%. They still own it.
+4. The eventual KFP component body is *the same call* the notebook made. \`baseline_correct(spectrum)\` is the same function in both places. **The pipeline becomes a thin orchestration layer over primitives the scientist already trusts.**
+
+**What goes in \`liom_common\`:** anything used in more than one notebook or pipeline, verb-shaped, would be embarrassing to have two implementations of, and is on the audit path. Concretely: \`spectra.baseline\`, \`spectra.io\`, \`storage.cas\` (content-addressed put/get), \`hashing\`, \`schemas\` (pydantic models), \`artefacts\` (KFP-compatible writers), \`catalogue\` (BigQuery lineage client), \`calibration\` (PLS, MARD, Clarke error grid).
+
+**What does not go in:** experiment-specific transforms, one-off analyses, actively-researched model architectures, anything with heavy licensed deps, anything only two engineers would ever call (that goes in a separate \`liom_platform\`).
+
+Test: *would you be embarrassed if two notebooks did this differently?* If yes, library. If no, keep local.
+
+**Versioning:** semver hard. MAJOR = numerical output of an existing function changed. Old pinned versions keep working forever (Artifact Registry keeps every wheel). Model cards record the exact wheel sha256. Auditor asks "can you rebuild this model?" — yes, this exact library version.
+
+### 5.3 The three states
+
+**State A — Pure exploration.** Vertex AI Workbench notebook. \`import liom_common as lc; lc.spectra.io.load(...)\`. Produces understanding. Reproducibility not required. 80% of the day. Platform job: make imports work, make GCS access work, don't get in the way.
+
+**State B — Semi-production.** Still a Workbench notebook, but decorated with \`@dsl.component\` or submittable as \`submit_as_pipeline(experiment='michael-drift-2026-11')\`. Lands in Vertex UI. Partial reproducibility. Platform job: **make the A→B transition a single line.** No "now write a \`pipeline.py\`, now write a Dockerfile". \`from liom_common.kfp import submit; submit(this_notebook)\`.
+
+**State C — Full production.** Git repo. \`pipelines/glucose_calibration/pipeline.py\`. CI compiles + submits. Model lands in Model Registry with an auto-generated card and lineage packet. Full reproducibility given commit SHA + \`liom_common\` version + input sha256. Platform job: make CI fast, make model card generation free, make merging feel safe.
+
+**Transitions must be cheap in both directions.** C→A must also work: check out the git pipeline, \`from pipelines.glucose_calibration.pipeline import *\`, re-run any component's body in a notebook. If you cannot, the pipeline is over-engineered.
+
+### 5.4 Making \`@dsl.component\` feel like notebook code
+
+Body is a plain function whose contents the scientist would have written anyway:
+
+\`\`\`python
+@dsl.component(
+    base_image="europe-west6-docker.pkg.dev/liom-prod/images/liom-common@sha256:...",
+    packages_to_install=[],  # empty — everything is in the base image
+)
+def baseline_correct(
+    spectra_in: Input[Dataset],
+    spectra_out: Output[Dataset],
+    method: str = "asls",
+    lam: float = 1e5,
+):
+    import liom_common as lc
+    spec = lc.spectra.io.load_from_artefact(spectra_in)
+    corrected = lc.spectra.baseline.correct(spec, method=method, lam=lam)
+    lc.spectra.io.save_to_artefact(corrected, spectra_out)
+\`\`\`
+
+Three lines of business logic; identical to what the scientist wrote in the notebook. The decorator adds typed I/O and a pinned base image referenced by **digest, not tag** (\`@sha256:...\`, never \`:latest\`).
+
+**Base image, not \`packages_to_install\`.** For anything running more than 10x/week, build a pinned base image in CI. Every \`packages_to_install\` invocation is a cold pip install per pod — 30–90s each, 500MB of layers per run, PyPI as a runtime dep. Cold start goes from 45s to 8s with a pinned base.
+
+**Local test of a component before submission.** Every \`@dsl.component\`-decorated function is *also* a plain Python function; the decorator does not stop you calling it directly. In a notebook:
+
+\`\`\`python
+input_a = local_artefact("/tmp/spec_raw.parquet")
+output_a = local_artefact("/tmp/spec_corrected.parquet")
+lc.spectra.io.save_to_artefact(my_spectrum, input_a)
+
+baseline_correct.python_func(input_a, output_a, method="asls", lam=1e5)   # local call
+
+result = lc.spectra.io.load_from_artefact(output_a)
+plt.plot(result.wavenumber, result.intensity)
+\`\`\`
+
+This one pattern doubles KFP adoption. The alternative — submit-and-wait to test each change — is what makes people hate KFP.
+
+**Compose in Python, not YAML.** Never hand-edit compiled YAML. Composition lives in \`@dsl.pipeline\`. YAML is a build artifact, checked in only to lock production runs.
+
+### 5.5 Paved road / off-road
+
+Borrow Netflix's framing:
+
+**Paved road.** Commit pipeline to git → CI compiles + submits → run lands in Vertex UI with commit SHA labels → model to Registry with auto-generated card + lineage packet → catalogue populates → discoverable + reproducible forever.
+
+**Off-road.** Workbench notebook, \`liom_common\`, run, save plot, Slack thread, done. *Allowed and encouraged for exploration.*
+
+**The gate.** Anything producing evidence for the regulatory submission must be paved road. Bernd enforces this, not Jean. Jean makes the sides visible: \`liom-paved-road\` label appears in an audit-view UI filter; \`liom-adhoc\` label does not.
+
+**The inversion.** The paved road works only if it is actually easier. Platform team KPI: *is the paved road easier than off-road for a real production task?* At most orgs this fails; nobody uses the paved road; everything ships off-road; compliance explodes. Make it easier via:
+
+- Cookiecutter that generates pipeline skeleton in 10 seconds.
+- CI feedback in <5 minutes, not 30.
+- Auto-generated model cards (scientist writes narrative only).
+- Auto-populated lineage.
+- One dashboard the scientist can point Bernd at.
+
+Move a working notebook to paved road in <1 day. If not, iterate the platform, not the scientist.
+
+### 5.6 Portability discipline
+
+- Never call \`aiplatform\` SDK inside a component. Use \`google-cloud-pipeline-components\` or plain functions that read env-vars for the backend URL.
+- Every input/output is a typed KFP Artifact with a URI. No filesystem side-effects between steps.
+- Wrap SA/cache/scheduling in a thin config layer so the pipeline definition stays pure.
+- CI: compile IR YAML → unit-test on \`kfp.local\` → deploy identical YAML to Vertex. Take-home already does this shape; keep it.
+
+---
+
+## Part 6 — Ten Liom challenges, each with the KFP pattern that solves it
+
+### 6.1 Spectra ingestion contract + firmware-versioned schema validation
+
+**The problem.** Raman spectra arrive as HDF5 with per-acquisition metadata (laser power, integration time, wavelength calibration coefficients, wrist temperature, session id, firmware version, device serial). Each firmware bump silently renames or rescales fields. Pandas coerces renamed fields to NaN; notebooks never surface the divergence. Bad data accumulates alongside good with no way to segregate.
+
+**Pattern.** Two-layer guard.
+
+- **On-arrival gatekeeper.** Eventarc trigger on the raw GCS bucket fires a Cloud Run service. It opens each blob, matches \`firmware_version\` against a versioned Pandera contract in a \`contracts/\` repo, routes valid blobs to \`gs://liom-spectra-valid/…\` and invalid to \`gs://liom-spectra-quarantine/…\` with a structured rejection reason.
+- **KFP ingestion pipeline.** Eventarc- or schedule-triggered. Reads only from \`/valid/\`. Applies dbt-style distributional tests (band means, SNR ranges, calibration coefficient bounds) as a KFP component. Emits the ingested dataset artefact plus a per-batch data-quality report artefact registered in MLMD.
+
+Contract lifecycle: firmware PRs a new contract version, review gate, deploy. Old contracts stay resolvable forever so historical blobs remain classifiable.
+
+**What fails otherwise.** Validating only inside training: the lake is already contaminated with no clean way to expunge without breaking lineage. Monolithic schema: breaks on every firmware release, gets disabled. Great Expectations run manually: never runs in production, drifts from code.
+
+**First-step deliverable.** Cloud Run gatekeeper container + \`contracts/firmware_v_current.yaml\` Pandera schema + a one-page lifecycle note + a KFP pipeline consuming \`/valid/\` that emits the quality artefact. One week from the take-home skeleton.
+
+### 6.2 Content-addressed dataset artefacts + on-demand MDR lineage packet
+
+**The problem.** MDR Annex II and ISO 13485 traceability require producing, on demand, the exact dataset bytes (not label) that trained a shipped model, plus the code and containers used. A pointer to \`gs://.../train_2025_03/\` is worthless if that prefix has been mutated.
+
+**Pattern.** KFP v2 artefacts are the ledger.
+
+- Every dataset-producing component captures a SHA256 over contents and writes it as artefact metadata into MLMD.
+- Every Model Registry version registers input dataset URIs + hashes as model labels, plus pipeline run id + git SHA.
+- A dedicated \`emit_lineage_packet\` KFP pipeline takes \`(model_registry_version)\`, walks MLMD backwards, emits a signed JSON manifest artefact: \`{model_version, training_run_id, pipeline_git_sha, [{artefact_uri, sha256, producing_run_id}], [{container_image, digest}], reference_method_sources, feature_extractor_version}\`.
+- GCS buckets: object versioning + retention lock. Artifact Registry: images referenced by immutable \`@sha256\`, never mutable tag.
+
+**What fails otherwise.** DVC alongside MLMD (two ledgers, they diverge). Confluence pages (die in six months). Storing the model but not the exact training data (auditor's first question kills you).
+
+**First-step deliverable.** \`emit_lineage_packet\` KFP pipeline demonstrated end-to-end against a fake model version + a one-page "lineage contract" mapping each MDR Annex II §6.1 requirement to the artefact field that satisfies it.
+
+### 6.3 Reproducibility of the January 2025 paper — the canary release bundle
+
+**The problem.** The paper (14.5% MARD, 130+ subjects, calibration-free) is Liom's proof point. In 2026 or 2027 someone will ask to reproduce it on new hardware or new subjects. If it is not reproducible today, it will not be reproducible when it matters.
+
+**Pattern.** Define a **release bundle** as a first-class object: \`(pipeline_git_sha, {component_image_digest}, {dataset_snapshot_uri + sha256}, {reference_method_calibration_version})\`. Every component packaged as an Artifact Registry image tagged by \`@sha256:...\`. Requirements pinned via \`uv.lock\`. Datasets on GCS with object versioning + retention lock; snapshot ids captured at pipeline-launch time. A \`reproduce_release\` KFP pipeline takes a release bundle id and materialises the exact combination. **The Jan 2025 paper becomes release \`paper-2025-01\`** — the first release ever cut. Reproducing it becomes a scheduled monthly job whose success/failure is a company-level KPI.
+
+**What fails otherwise.** Docker \`:latest\` tags. \`requirements.txt\` without hashes. "Reproducibility on demand" as a manual process. Depending on Workbench kernels that get rebuilt.
+
+**First-step deliverable.** \`reproduce_paper_2025_01\` KFP pipeline stub + a written "reproducibility gap analysis" listing what is currently unreproducible (which images are gone, which datasets are mutable, which scripts are lost) + a concrete plan to close each gap.
+
+### 6.4 Distribution shift between subjects, rigs, prototype generations
+
+**The problem.** Same finger, same subject, same glucose, three different rig generations: three spectra. Same rig, subject 42 Monday vs Wednesday: different (hydration, temperature, contact pressure). Some drift is legitimate and must be corrected for; some means the model no longer generalises. Aggregate drift hides the drift that matters — subject 42 alone, rig-generation 3 alone.
+
+**Pattern.** A scheduled KFP monitoring pipeline (nightly):
+
+1. Read yesterday's spectra + reference glucoses from BigQuery.
+2. Compute per-spectral-band feature drift (PSI, KL divergence, Wasserstein) against the Jan 2025 paper cohort as the fixed reference window, **stratified by \`(rig_generation, subject_id, session_id, cohort)\`**.
+3. Prediction drift on the champion model via shadow inference.
+4. Label drift on the reference glucose stream.
+5. Write results to BigQuery drift marts partitioned by dimension.
+
+Cloud Monitoring alerts on PSI > threshold with labels for rig/cohort. Looker Studio with a per-band heatmap. Vertex AI Model Monitoring layered on for the eventual production stream.
+
+**What fails otherwise.** One number in one dashboard (hides subgroup drift). Manually-refreshed React dashboards (abandoned). Coupling drift to training pipelines (only runs when someone retrains).
+
+**First-step deliverable.** \`spectral_drift_report\` scheduled KFP pipeline reading from BigQuery, computing per-band PSI stratified by \`(rig_generation, cohort)\`, writing to \`drift_marts.spectral_psi_daily\`. Bind a starter Looker Studio. Demo on synthetic data day one.
+
+### 6.5 Fitzpatrick V–VI + demographic subgroup evaluation as first-class
+
+**The problem.** Paper limits itself to Fitzpatrick II–IV. Melanin absorbs in near-IR. Adding V–VI (plus wrist hair, temperature, BMI, age band, sex) as first-class evaluation subgroups is a scientific and MDR Article 61 requirement. Three interacting axes: (a) data governance (special-category data under nLPD/GDPR), (b) statistics (small subgroups → wide bootstrap CIs), (c) politics (publishing per-subgroup MARDs commits Liom to fixing failing subgroups).
+
+**Pattern.** An \`evaluate_stratified\` KFP component that *always* emits per-subgroup metrics with bootstrap CIs alongside aggregate, non-optional. Writes a versioned evaluation artefact (JSON + HTML) attached to the Model Registry version. Evaluation tables in BigQuery partitioned by cohort with column-level ACLs on identity fields via **BigQuery Policy Tags**. A \`subgroup_gate\` component checks each pre-declared subgroup against acceptance thresholds; pipeline fails if any subgroup below floor. Release cannot proceed without an explicit override recorded in MLMD. Subgroup axes declared in the analyte config (see 6.8) so adding one is a config change, not code.
+
+**What fails otherwise.** Aggregate MARD only. Post-hoc analysis on demand. Storing skin-type in spectra metadata without Policy Tags. Subgroup gate as an optional flag.
+
+**First-step deliverable.** \`stratified_eval\` KFP component taking \`(predictions_artefact, labels_artefact, subgroup_spec)\`, emitting per-subgroup MARD + bootstrap CIs. Starter subgroup spec (Fitzpatrick band, sex, age band, wrist temperature band) + a one-page privacy note on which fields sit under Policy Tags.
+
+### 6.6 On-device inference boundary — cloud model vs edge model as a formal handoff
+
+**The problem.** Wearable runs inference on a small MCU (mW power, hundreds of KB RAM, no FP unit). The cloud model that ML trains and reports MARD on is a Transformer/CNN ensemble that will never run on wrist. Every model has two forms; the interface between ML and firmware is usually a Slack message.
+
+**Pattern.** Every training pipeline emits **both** a cloud model artefact (SavedModel or TorchScript) **and** an edge-quantised export (TFLite Micro or ONNX for MCU). An \`edge_export\` KFP component with hard-fail budget checks: \`model_size_bytes < X\`, \`estimated_inference_cycles < Y\`, \`static_ram_bytes < Z\`. An \`edge_shadow_eval\` component runs the quantised model on the same held-out cohort as cloud and reports per-subgroup MARD delta — pipeline fails if delta > threshold on any subgroup. Model Registry entries carry the edge binary as a linked artefact plus the inference-runtime version. Firmware integration handoff = signed release bundle \`(edge.tflite + inference_runtime_version + model_card.json + edge_shadow_eval_report)\`.
+
+**What fails otherwise.** Handing off SavedModel and letting firmware quantise (the shipped model is not the evaluated one). Firmware quantising independently with different tooling (silent divergence). "We'll deal with quantisation later" (first prototype demo reveals a 3% MARD gap under press deadline).
+
+**First-step deliverable.** \`edge_export\` component with configurable budgets + \`edge_shadow_eval\` component reporting cloud-vs-edge per-subgroup MARD delta + documented firmware-integration release bundle spec agreed with the firmware lead.
+
+### 6.7 Reference-method pairing (spectrum ↔ glucose) as a first-class KFP step
+
+**The problem.** Training needs ground truth: YSI venous, fingerprick meter, or Dexcom G7 CGM. Spectra are continuous; references are sparse and physiological. YSI blood lags interstitial by 5–15 min; CGM lags blood by 10–15 min. During rapid excursions divergence exceeds 20 mg/dL and pairing is meaningless. Each method has its own error envelope (YSI ~2%, CGM ~8% MARD). Pairing in-notebook diverges across notebooks; pairing in SQL loses domain nuance.
+
+**Pattern.** A dedicated \`pair_spectra_references\` KFP component with (a) Pandera schemas per reference-method type, (b) a pairing algorithm module (nearest-within-tolerance, rate-of-change gate, quality-flag gate) parameterised by \`(tolerance_seconds, max_reference_rate_of_change, quality_gate_config)\`, (c) outputs paired dataset artefact + rejection log artefact (every dropped spectrum with a reason) + pairing statistics (pair yield per session, tolerance-window histogram). Pairing config versioned in git. Rejection log queryable in BigQuery.
+
+**What fails otherwise.** Pairing inside the training component (opaque, unreviewable). SQL joins (lose tolerance / rate-of-change). Each scientist pairing in their own notebook (N incompatible datasets). Coalescing YSI + CGM without recording which was used per pair (destroys error analysis).
+
+**First-step deliverable.** \`pair_spectra_references\` component with Pandera schemas for YSI + fingerprick + CGM + versioned pairing config + rejection log artefact. Demo against a synthetic paired session.
+
+### 6.8 Multi-analyte platform without a re-platforming
+
+**The problem.** Roadmap: glucose 2028, then lipids, proteins, ketones, hydration, lactate. Different reference methods, biomarker time constants, clinical acceptance criteria. Glucose-specific pipeline → adding lactate is a re-platforming. Over-abstract → the abstraction won't fit the second analyte.
+
+**Pattern.** Build glucose-first with narrow config seams: \`train_analyte_model(analyte, dataset_uri, config_uri)\`. Analyte config is a versioned Pandera-validated YAML specifying reference method(s), tolerance window, acceptance criteria, subgroup axes, edge deployment budgets. Model Registry organised as \`{analyte}/{model_family}/{version}\`. Shared \`raman_features\` library has analyte-agnostic primitives (baseline correction, band-ratio features) and analyte-specific plugins. Pipeline templates registered in Vertex Pipeline Templates so \`run_analyte_training(analyte="glucose", config="v3.2")\` is one line for the scientist. Refactor along the second analyte's grain when it arrives — deliberately deferred (Sandi Metz "rule of three" pulled to two because drift cost is high).
+
+**What fails otherwise.** Copy-paste-modify glucose → lactate (instant drift). Premature abstract-everything before knowing lactate's constraints (won't fit). One monolith with \`if analyte == 'glucose'\` branches (unreadable within six months).
+
+**First-step deliverable.** \`analyte_config.yaml\` Pandera schema with fields glucose needs today + parameterised \`train_analyte_model\` KFP pipeline honouring it end-to-end. **Explicitly avoid a second analyte's fields today.**
+
+### 6.9 Three-tier compute policy — Vertex + GKE spot + Hetzner burst via Tailscale
+
+**The problem.** Training is GPU-bound. GCP A100/H100 on-demand is expensive and often unavailable in \`europe-west\`. Reece has flagged interest in Hetzner (EU, cheap A6000/L40S) and Tailscale for cross-cloud burst. Series A budget is finite; exploratory-sweep GPU spend directly reduces runway. Three interacting axes: cost (10x apart), data gravity (6TB+ in GCS, egress charged), compliance (Hetzner is EU/GDPR-compatible but not under Liom's GCP SOC 2 / ISO 27001 scope).
+
+**Pattern.** Three-tier compute policy expressed as a \`compute_tier\` parameter on the training KFP component:
+
+- **Tier 1 — Production / regulated training runs, real patient data.** Vertex AI custom training on managed on-demand GPUs inside the Vertex-managed VPC. Audit-logged.
+- **Tier 2 — Routine experimentation, non-final.** KFP components on a GKE nodepool with L4/A100 spot; GKE Autopilot GPU or tainted node pool; autoscale from zero.
+- **Tier 3 — Bulk hyperparameter sweeps, synthetic-only or fully de-identified.** Hetzner GPU nodes joined into GKE via Tailscale as an external node pool. Feature-flagged. **Enforced by an OPA Gatekeeper policy** that rejects pods carrying \`data-class=clinical\` from scheduling on Hetzner nodes.
+
+Data-class labels set at dataset creation and propagated through KFP artefact metadata. A \`compute_tier_report\` monthly pipeline aggregates spend by tier for finance.
+
+**What fails otherwise.** Everything on Vertex on-demand (cost blowout). Everything on Hetzner (data gravity + egress + compliance). \`compute_tier\` chosen ad hoc without a policy (clinical data on Hetzner one morning, root-cause meeting the next).
+
+**First-step deliverable.** \`compute_tier\` parameter with three tiers wired to (Vertex AI, GKE spot pool, GKE external pool label) + one-page data-class-to-tier policy + OPA Gatekeeper policy enforcing the mapping. Ship Hetzner tier feature-flag-off; enable when labels are trusted.
+
+### 6.10 Scientist bottleneck — library-first paved road so KFP adoption is a side-effect
+
+**The problem.** Florian, Michael, Thomas, Anton think in Workbench notebooks. If the platform requires them to write KFP components, learn Docker, understand Artifact Registry before running an experiment, they route around it and Jean becomes the person slowing everything down. Bernd's judgement of the platform team will be scientist throughput. Adoption is the primary KPI and it is a UX problem more than a technical one.
+
+**Pattern.** Library-first, pipeline-second (Part 5.2). Publish \`liom-ml\` (a.k.a. \`liom_common\`). Same functions run in a Workbench notebook and as KFP components. Reference notebook in the Workbench template gallery reproduces a subresult from the Jan 2025 paper end-to-end using only library primitives. Notebook-to-pipeline helper: \`liom-ml\` includes \`to_pipeline()\` emitting a KFP definition from a decorated notebook. Publish a Looker Studio dashboard with metrics Bernd cares about — *time-from-idea-to-evaluated-model*, *reproducibility rate*, *GPU spend per experiment*. Office hours as a service, not a training programme.
+
+**What fails otherwise.** "Everyone must write KFP components from day one" (adoption failure, shadow pipelines). Bespoke consulting per scientist (does not scale past two). Building the platform first and evangelising after (nothing to point at).
+
+**First-step deliverable.** \`liom-ml\` skeleton with three primitives (\`load_session\`, \`pair_references\`, \`evaluate_stratified\`) + a reference notebook in the Workbench gallery reproducing one sub-figure of the Jan 2025 paper end-to-end using only library calls, importable day one. Present to Florian and Michael in the first two weeks as *here is your paved road*, not as a decree.
+
+---
+
+## Part 7 — One-way-door decisions Jean commits to on day one
+
+These are the decisions that are expensive to reverse. Get them right in week one.
+
+1. **Vertex AI Pipelines as the primary orchestrator, \`europe-west6\`, KFP v2 IR as the portability contract.** Not GKE Kubeflow, not Airflow. But every pipeline compiles to IR YAML and stays runnable on \`kfp.local\` and (in principle) on GKE Kubeflow.
+2. **\`liom_common\` as a first-class library, semver-versioned, pip-installable, kernel-preinstalled in Workbench.** Every KFP component body is a thin wrapper around library primitives. This is the paved road.
+3. **All container images referenced by \`@sha256:\` digest, never mutable tags.** Base image built in CI per \`liom_common\` MINOR version. \`packages_to_install\` empty in production components.
+4. **Every dataset is a typed KFP \`Artifact\` with a SHA256 in \`metadata\`.** No filesystem side-effects between steps. No large-object parameters. Custom \`schema_title\` types (\`liom.Spectrum\`, \`liom.CalibrationSet\`, \`liom.PairedDataset\`).
+5. **GCS buckets have object versioning + retention lock from day one.** Bucket-level CMEK set at creation. Scratch buckets labelled \`data-class=scratch\` and never back paved-road runs.
+6. **One \`PipelineJob\` service account per environment; per-step privilege escalation via \`iam.serviceAccounts.getAccessToken\`.** Do not fight Vertex's IAM model.
+7. **Vertex ML Metadata is the source of truth for lineage. BigQuery marts are the human interface.** Auto-populated by pipeline components. Scientists query the catalogue, not MLMD directly.
+8. **Model Registry aliases (\`default\`, \`staging\`, \`production\`) are the promotion mechanism.** Alias moves, code doesn't redeploy. Every version carries an auto-generated model card + lineage packet.
+9. **The January 2025 paper is release \`paper-2025-01\`.** Monthly scheduled re-run of \`reproduce_release("paper-2025-01")\` is a company KPI. If it fails, escalate.
+10. **Firmware-versioned ingestion contracts. Cloud Run gatekeeper at the edge.** Contracts in a \`contracts/\` repo, immutable versions, old contracts stay resolvable.
+11. **\`compute_tier\` on every training component. OPA Gatekeeper enforces data-class → tier mapping.** Ship Hetzner disabled; enable when data-class labels are trustworthy.
+12. **Every training pipeline emits both a cloud model and an edge export.** \`edge_shadow_eval\` per-subgroup MARD delta gate. Firmware handoff is a signed release bundle.
+
+Everything else — dashboard tooling, Feature Store adoption, HPO backend, batch vs online prediction, Composer integration — is a two-way door and can be deferred.
+
+---
+
+## Part 8 — Canonical reading list
+
+Grouped by priority. Read the **must-read** set before the onsite; skim the rest.
+
+### Must-read before the onsite
+
+1. **[Kubeflow Pipelines v2 documentation — Concepts, Components, Pipelines](https://www.kubeflow.org/docs/components/pipelines/v2/)** — the only doc set that matches modern KFP. Read Concepts → Component Authoring → Compile → Run. Skip anything under \`/v1/\`; it describes a different runtime.
+2. **[\`api/v2alpha1/pipeline_spec.proto\`](https://github.com/kubeflow/pipelines/blob/master/api/v2alpha1/pipeline_spec.proto)** — the definitive IR schema. Read once and you understand what compile emits, what Vertex consumes, what a driver has to satisfy.
+3. **[Vertex AI Pipelines — Introduction](https://cloud.google.com/vertex-ai/docs/pipelines/introduction)** and **[Build a pipeline](https://cloud.google.com/vertex-ai/docs/pipelines/build-pipeline)** and **[Run a pipeline](https://cloud.google.com/vertex-ai/docs/pipelines/run-pipeline)** — canonical Vertex terminology + the compile → IR → submit contract + the \`enable_caching\` / \`service_account\` / \`encryption_spec_key_name\` / \`network\` reference.
+4. **[Vertex AI ML Metadata](https://cloud.google.com/vertex-ai/docs/ml-metadata/introduction)** and **[the MLMD + Pipelines codelab](https://codelabs.developers.google.com/vertex-mlmd-pipelines)** — the lineage-graph model an MDR reviewer will ask for.
+5. **[Vertex AI Pipelines caching complexity (Xebia)](https://xebia.com/blog/vertex-ai-pipelines-catching-cache-complexity/)** — the best independent write-up on cache key composition and the same-pipeline-name gotcha.
+6. **[Vertex AI Model Registry](https://cloud.google.com/vertex-ai/docs/model-registry/introduction)** — aliases, version tree, Model Cards; the promotion story for MDR traceability.
+7. **["Model Cards for Model Reporting" (Mitchell et al., 2019)](https://arxiv.org/abs/1810.03965)** — the schema Liom extends. Read the paper, not just the toolkit.
+8. **[Netflix — Full Cycle Developers / paved-road framing](https://netflixtechblog.com/full-cycle-developers-at-netflix-a08c31f83249)** — origin of the paved-road pattern. Grounds the argument that platforms win by making the compliant path the easier path.
+9. **[Google Cloud MLOps — Practitioners Guide (whitepaper)](https://services.google.com/fh/files/misc/practitioners_guide_to_mlops_whitepaper.pdf)** — MLOps level 0/1/2 vocabulary. Shared vocabulary for the leadership conversation about where Liom is and where it should be.
+
+### Second wave — read within the first month
+
+10. **[\`kubeflow/pipelines\` — \`sdk/python/kfp/compiler\` and \`sdk/python/kfp/local\`](https://github.com/kubeflow/pipelines/tree/master/sdk/python/kfp)** — compiler internals and local runners are more informative than any tutorial. \`compiler.py\` shows DSL → IR; \`local/subprocess_task_handler.py\` shows how execution is modelled.
+11. **[\`kubeflow/pipelines\` — \`backend/src/v2\` (driver + launcher source)](https://github.com/kubeflow/pipelines/tree/master/backend/src/v2)** — Go source for driver and launcher containers. If a task ever hangs, \`driver/driver.go\` and \`component/launcher_v2.go\` are the ground truth. Cache fingerprinting lives in \`cacheutils\`.
+12. **[google/ml-metadata](https://github.com/google/ml-metadata)** — the separate project KFP depends on. README + \`g3doc/get_started.md\` give you the Execution/Artifact/Context model in one sitting.
+13. **[Vertex AI Pipelines — Schedule a pipeline run](https://cloud.google.com/vertex-ai/docs/pipelines/schedule-pipeline-run)** and **[Create, upload, use a pipeline template](https://cloud.google.com/vertex-ai/docs/pipelines/create-pipeline-template)** — \`PipelineJobSchedule\` + the \`{region}-kfp.pkg.dev\` template registry.
+14. **[VPC Service Controls with Vertex AI](https://cloud.google.com/vertex-ai/docs/general/vpc-service-controls)** and **[PSC interface for Vertex AI](https://cloud.google.com/vertex-ai/docs/general/vpc-psc-i-setup)** and **[PSC interface explicit proxy codelab](https://codelabs.developers.google.com/pipelines-psc-interface-proxy)** — the regulated-pipeline networking reference.
+15. **[Vertex AI locations](https://cloud.google.com/vertex-ai/docs/general/locations)** and **[Generative AI locations](https://cloud.google.com/vertex-ai/generative-ai/docs/learn/locations)** — per-service \`europe-west6\` availability. Do not assume Zurich residency without checking both pages.
+16. **[Vertex AI pricing](https://cloud.google.com/vertex-ai/pricing)** — $0.03/PipelineJob + per-second CustomJob rates. Quotas page is not optional.
+17. **[Google's MLOps continuous delivery reference architecture](https://cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning)** — the canonical CI/CD-for-ML reference. Sanity-check Liom's design against it.
+18. **[google-cloud-pipeline-components (GCPC) reference](https://google-cloud-pipeline-components.readthedocs.io/)** — read the source of 2–3 components before writing your own. The patterns for parameter typing, error handling, and MLMD metadata are the ones to copy.
+
+### Wider context
+
+19. **[Chen Sun — "Kubeflow Pipelines 2.0" KubeCon EU 2023](https://kccnceu2023.sched.com/event/1HyXk)** — 30-minute explanation from a KFP v2 lead of *why* the v2 rebuild happened, what the IR gives up, where the driver/launcher split came from.
+20. **[Google Cloud Blog — "What's new in Kubeflow Pipelines v2"](https://cloud.google.com/blog/products/ai-machine-learning/whats-new-in-kubeflow-pipelines-v2/)** and **["Introducing Vertex AI Pipelines"](https://cloud.google.com/blog/topics/developers-practitioners/introducing-vertex-pipelines)** — Google's side of the story.
+21. **[ZenML — Cloud Composer vs Vertex AI](https://www.zenml.io/blog/cloud-composer-airflow-vs-vertex-ai-kubeflow)** — cleanest framing of the Composer-triggers-Vertex complementary pattern.
+22. **[Argo Workflows documentation](https://argo-workflows.readthedocs.io/en/latest/)** — on OSS KFP, Argo is the runtime. When a pipeline is stuck at Pending the debugging happens in \`argo get\`, not the KFP UI.
+23. **[Sculley et al. — "Hidden Technical Debt in Machine Learning Systems" (NeurIPS 2015)](https://papers.nips.cc/paper/5656-hidden-technical-debt-in-machine-learning-systems.pdf)** — the paper that gave the field its vocabulary for glue code, pipeline jungles, and entangled configs. Read once every two years.
+24. **[Netflix — "Data Quality and Write-Audit-Publish"](https://netflixtechblog.com/data-quality-and-write-audit-publish-at-netflix-56ac05fb9e1a)** — the WAP pattern behind the ingestion-gatekeeper design in challenge 6.1.
+25. **[Netflix Metaflow paper](https://netflixtechblog.com/open-sourcing-metaflow-a-human-centric-framework-for-data-science-fa72e04a5d9)** and **[Uber Michelangelo](https://www.uber.com/en-CH/blog/michelangelo-machine-learning-platform/)** — the two most-cited scientist-facing ML platform designs. Metaflow's UX bias and Michelangelo's registry model are both worth stealing.
+26. **[Skelton & Pais — Team Topologies](https://teamtopologies.com/book)** — platform teams as *enabling* teams. The organisational grammar for the paved-road / off-road conversation with Bernd.
+27. **[Sandi Metz — The Wrong Abstraction](https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction)** — the two-paragraph argument for why you build glucose-first and refactor for lactate when it arrives, not before.
+
+### Reference for domain / regulatory context
+
+28. **[MDR (EU 2017/745) Annex II](https://eur-lex.europa.eu/eli/reg/2017/745/oj)** — technical documentation requirements. §6.1 is the traceability clause. Skim it and map each requirement to a KFP artefact field.
+29. **[ISO 13485:2016](https://www.iso.org/standard/59752.html)** — clause 7.5.9 is traceability; clause 7.3 is design controls. Under Notified Body audit you will be asked about both.
+30. **[ISO 15197:2013](https://www.iso.org/standard/54976.html)** — in-vitro glucose accuracy criteria. The floor \`edge_shadow_eval\` compares against.
+31. **[Kovatchev BP et al. — MARD methodology](https://pubmed.ncbi.nlm.nih.gov/22226265/)** — how MARD is computed and its limits. Needed for challenge 6.7.
+
+---
+
+## Part 9 — Sharp edges + gotchas
+
+Things nobody tells you in the tutorials. Watch for these in the first three months.
+
+- **Type hints on parameters resolve to a small set.** \`str\`, \`int\`, \`float\`, \`bool\`, \`list\`, \`dict\`, \`NamedTuple\` (return only), plus artifact generics. \`datetime\`, \`pathlib.Path\`, \`pydantic.BaseModel\`, \`numpy.int64\` all fail at compile or serialise silently to strings. For structured params use \`dict\` and validate inside the component.
+- **DSL code runs at compile time, not runtime.** Do not \`import pandas\` at module level in a component file. Do not put I/O in \`@dsl.pipeline\`-decorated functions.
+- **Parameter defaults are part of the spec.** Changing a default invalidates cache. Sometimes you want that; sometimes it's a surprise.
+- **\`packages_to_install\` re-runs cold on every non-cached invocation.** 30–90s of tax per component. PyPI outages are runtime failures. Build a pinned base image once you have a stable component.
+- **Component versioning is emergent from the executor spec hash.** No explicit version field. Bumping the image tag is your version bump lever. Encode \`git_sha\` + \`built_at\` as image labels and read them from the running executor into \`Artifact.metadata\` so lineage records include which build produced them.
+- **Vertex has one \`service_account\` per \`PipelineJob\`.** Not per component. Plan IAM at pipeline granularity or use \`iam.serviceAccounts.getAccessToken\` inside privileged steps.
+- **Never pass secrets as parameters.** They land in MLMD \`Execution.properties\` and the run YAML. Mount from Secret Manager (Vertex) or K8s Secrets (OSS) via the executor spec. GCPC has \`SecretManagerSecret\` accessors.
+- **Vertex is region-scoped end to end.** \`PipelineJob\`, MLMD store, \`pipeline_root\`, Model Registry, Endpoints are per-region. Runs in \`europe-west6\` cannot be joined to runs in \`us-central1\` at the MLMD level.
+- **BigQuery table changes are invisible to the cache.** Snapshot with \`FOR SYSTEM_TIME AS OF …\` or \`enable_caching=False\` on that step.
+- **\`dsl.ParallelFor\` is fine at N=10, painful at N=10 000.** Vertex has soft limits (~1000 tasks per pipeline). For large fan-out, batch inside a single container and emit a single artefact with metadata.
+- **Rename the pipeline (\`@dsl.pipeline(name=…)\`), lose all cache hits.** Bumping \`display_name\` per environment is fine; changing \`name\` is not.
+- **Exit handlers (\`dsl.ExitHandler\`) run regardless of pipeline success.** Use for cleanup / notifications, not critical output. Their own failure does not fail the pipeline.
+- **Cross-team cache leakage on Vertex.** Cache is project-wide. Two teams with the same fingerprint hit each other's outputs. Partition \`pipeline_root\` per team or set \`enable_caching=False\` on components that emit sensitive data.
+- **MLMD retention is forever by default.** Vertex has retention controls; OSS does not until you write a cleanup job. Plan for it before the store is 500 GB.
+- **Vertex CustomJob compute is pay-per-second from provisioning-start.** Every step re-provisions. This is why cluster-wide GPU pools on GKE beat Vertex when you actually keep a pool warm across teams — but only then.
+- **VPC-SC blocks default public-internet egress.** Mirror PyPI to Artifact Registry, or attach a PSC interface to the \`PipelineJob\` with an in-VPC proxy. The \`google-cloud-storage\` client from a step must resolve via \`restricted.googleapis.com\` VIP.
+- **Custom \`schema_title\` is not a supported migration path.** Rename an artefact type after production data exists and you fragment lineage. Get naming right early.
+- **The abstraction leaks under error.** A KFP failure trace goes through 4 layers (framework → aiplatform SDK → launcher → your code). Make every component's business logic callable as a plain Python function (§5.4) so you debug it *there*, not in KFP. Catch launcher-level errors and re-raise with a human message ("GCS URI unreachable — check the pipeline SA has \`storage.objectViewer\` on \`gs://foo\`").
+- **Dogfood as a scientist.** Reece and Jean should each spend one afternoon a fortnight running a real scientist workflow end-to-end — Workbench, notebook, submit pipeline, read catalogue, register model. Anything that friction-catches gets fixed that week. This one habit is the highest-leverage thing on the whole document.
+
+---
+
+*End of document.*
+</script>
+
+  <script type="module">
+    async function render() {
+      try {
+        const mod = await import("https://cdn.jsdelivr.net/npm/marked@12.0.2/lib/marked.esm.js");
+        const marked = mod.marked;
+        marked.setOptions({ gfm: true, breaks: false });
+        const src = document.getElementById("src").textContent;
+        document.getElementById("doc").innerHTML = marked.parse(src);
+      } catch (e) {
+        document.getElementById("doc").innerHTML =
+          '<div class="err">Markdown render error: ' + (e?.message || e) + '</div>';
+      }
+    }
+    window.toggleTheme = function() {
+      const h = document.documentElement;
+      const cur = h.getAttribute("data-theme");
+      const next = cur === "dark" ? "light" : (cur === "light" ? "dark" :
+        (window.matchMedia("(prefers-color-scheme: dark)").matches ? "light" : "dark"));
+      h.setAttribute("data-theme", next);
+    };
+    render();
+  </script>
+</body>
+</html>
